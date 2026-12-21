@@ -1,100 +1,55 @@
-# AI-Powered Resume & Job Intelligence Platform
+# AI résumé assistant
 
-A full-stack AI application that combines Large Language Models, Retrieval-Augmented Generation (RAG), vector search, and structured resume analysis to provide an intelligent interface for resume-based conversations and job requirement analysis.
+Ask a question about a candidate and get a streamed answer grounded in a configured PDF. A recruiter can ask about a project, then follow up about the tools used in it.
 
-The platform is designed around a simple principle: responses related to a candidate should be grounded in the candidate's actual resume rather than generated from unsupported assumptions.
+[**Open the assistant**](https://aipowered-resume-platform-1.onrender.com/) · [Portfolio integration](https://hrshvrdhn26.github.io/) · [API](backend/main.py)
 
-## Overview
+[![Ask AI in the portfolio, with example recruiter questions](assistant.jpg)](https://hrshvrdhn26.github.io/)
 
-Traditional resume applications treat a resume primarily as a static document.
+*The portfolio uses this service and displays its own current profile notes separately.*
 
-This project treats it as a structured knowledge source that can be queried, retrieved, analyzed, and compared against job requirements.
+## Request flow
 
-The system combines:
+```mermaid
+flowchart TD
+  A[PDF] --> B[Extract text with pypdf]
+  B --> C[Groq extraction and Pydantic validation]
+  D[Question and conversation ID] --> E[FastAPI chat endpoint]
+  E --> F[Groq question router]
+  F -->|Factual| G[Structured profile]
+  C --> G
+  F -->|Detailed or follow-up| H[Text and profile]
+  C --> H
+  B --> H
+  G --> I[Stream answer]
+  H --> I
+  F -->|Unrelated| J[Scope message]
+```
 
-- Resume parsing and structured information extraction
-- Semantic retrieval using vector embeddings
-- Context-aware LLM responses
-- Resume-grounded question answering
-- Job description analysis
-- Skill matching and gap identification
-- REST APIs for application integration
-- A web-based frontend for interacting with the system
+The [backend](backend/portfolio.py) extracts the PDF during startup. For each request, a smaller model identifies the question type. The answer model uses structured fields for short factual questions and the full text for detailed questions. The conversation ID connects follow-ups in server memory.
 
----
+## Run locally
 
-## Core Capabilities
+1. Create a Python virtual environment. In `backend/.env`, set `GROQ_API_KEY` without committing the file.
+2. Check the PDF selected by `RESUME_PATH` in [portfolio.py](backend/portfolio.py). Use only material you have permission to send to Groq. Startup makes a model request.
+3. Start the API from the repository root.
 
-### Resume Intelligence
+```sh
+cd backend
+python -m pip install -r requirements.txt
+python -m uvicorn main:app --reload
+```
 
-The application extracts structured information from a resume, including:
+Test in the [API docs](http://127.0.0.1:8000/docs) or use a second terminal.
 
-- Personal information
-- Skills
-- Education
-- Experience
-- Projects
-- Certifications
+```sh
+curl -N http://127.0.0.1:8000/chat -H "Content-Type: application/json" -d '{"question":"Which projects use Python?","conversation_id":"local-demo-01"}'
+```
 
-This structured representation acts as the primary source of information for downstream AI operations.
+Reuse the ID to ask “What did he build in the first one?” Use a new ID for a separate conversation. The response is streamed plain text. The [web client](frontend/script.js) targets Render by default. Change its chat URL when testing a local server.
 
-### Resume-Grounded Q&A
+## Scope and limitations
 
-Users can ask questions about the candidate's background and receive responses based on the information available in the resume.
-
-The system is designed to avoid fabricating information when the requested information is not available.
-
-### Semantic Retrieval
-
-Resume information and relevant content are represented using dense vector embeddings.
-
-The retrieval layer uses:
-
-- SentenceTransformers
-- Vector embeddings
-- Qdrant
-- Cosine similarity
-
-This enables semantic retrieval rather than relying only on keyword matching.
-
-### Job Description Analysis
-
-The platform can analyze a job description and identify:
-
-- Required skills
-- Matching skills
-- Missing skills
-- Relevant candidate experience
-- Areas where the candidate aligns with the role
-
-This allows the same resume knowledge base to be used for role-specific analysis.
-
----
-
-## System Architecture
-
-```text
-                         ┌─────────────────────┐
-                         │       Frontend      │
-                         │   Web Application   │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │      FastAPI        │
-                         │     Backend API     │
-                         └──────────┬──────────┘
-                                    │
-                    ┌───────────────┼───────────────┐
-                    │               │               │
-                    ▼               ▼               ▼
-             ┌────────────┐  ┌────────────┐  ┌────────────┐
-             │   Resume   │  │  Semantic  │  │    LLM     │
-             │  Processing│  │ Retrieval  │  │   Layer    │
-             └────────────┘  └─────┬──────┘  └─────┬──────┘
-                                   │               │
-                                   ▼               ▼
-                             ┌────────────┐   ┌────────────┐
-                             │   Qdrant   │   │    Groq    │
-                             │Vector Store│   │    LLM     │
-                             └────────────┘   └────────────┘
+- The current API serves one configured résumé. Updating a portfolio download does not replace that file. Restart the service after changing the backend PDF.
+- Conversation history is local to a running process. Avoid confidential information in the public demo.
+- Verify important claims against the original document. The model can misread a field or return incomplete information.
