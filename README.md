@@ -1,6 +1,6 @@
-# AI résumé assistant
+# AI resume assistant
 
-Ask follow-up questions about a configured résumé or check whether it supports specific skills. The skill checker returns a source line for each mention so a reviewer can see the difference between a tools list and practical use.
+Ask follow-up questions about a configured resume or check whether it supports specific skills. The skill checker returns a source line for each mention so a reviewer can see the difference between a tools list and practical use.
 
 [Open the assistant](https://aipowered-resume-platform-1.onrender.com/) · [Portfolio](https://hrshvrdhn26.github.io/) · [API](backend/main.py) · [Evaluation cases](backend/cases.csv)
 
