@@ -826,11 +826,11 @@ function showWelcome() {
         </div>
 
         <h2>
-            Hi, I'm Harshvardh's Resume Assistant
+            Hi, I'm Harshvardhan's Resume Assistant
         </h2>
 
         <p>
-            Ask me anything about my skills,
+            Paste a job description starting with “JD:” or ask about my skills,
             projects, education, experience,
             or professional background.
         </p>
@@ -860,7 +860,7 @@ function showWelcome() {
                     🎓
                 </span>
                 <span>
-                    What is his education?
+                    Check skills: Python, FastAPI, Django
                 </span>
             </button>
 
@@ -1257,7 +1257,9 @@ async function sendMessage(
 
         const response =
             await fetch(
-                "https://aipowered-resume-platform.onrender.com/chat",
+                ["localhost", "127.0.0.1"].includes(window.location.hostname)
+                    ? "http://127.0.0.1:8000/chat"
+                    : "https://aipowered-resume-platform.onrender.com/chat",
                 {
 
                     method: "POST",
